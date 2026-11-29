@@ -303,7 +303,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         const ex = x1 - ux * (r + 2);
         const ey = y1 - uy * (r + 2);
         if ((ex - sx) * ux + (ey - sy) * uy > 2) {
-          mk('line', { x1: String(sx), y1: String(sy), x2: String(ex), y2: String(ey), stroke: col, 'stroke-width': '3', 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', opacity: '.8' });
+          // 引きよせ = 実線、はじく = あらい破線（色だけに頼らない）
+          mk('line', { x1: String(sx), y1: String(sy), x2: String(ex), y2: String(ey), stroke: col, 'stroke-width': m.attract ? '4' : '3.5', 'stroke-dasharray': m.attract ? '' : '9 6', 'stroke-linecap': 'round', opacity: '.9' });
           const hx = ex;
           const hy = ey;
           const a = 6;
@@ -311,8 +312,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         }
       }
       const pc = C.pieces[m.k]!;
-      if (pc.pole === 2 || !pc.ball) mk('rect', { x: String(x1 - r), y: String(y1 - r), width: String(r * 2), height: String(r * 2), rx: '7', fill: 'rgba(255,255,255,.35)', stroke: col, 'stroke-width': '3', 'stroke-dasharray': m.dropped ? '' : '5 4' });
-      else mk('circle', { cx: String(x1), cy: String(y1), r: String(r), fill: 'rgba(255,255,255,.35)', stroke: col, 'stroke-width': '3', 'stroke-dasharray': m.dropped ? '' : '5 4' });
+      if (pc.pole === 2 || !pc.ball) mk('rect', { x: String(x1 - r), y: String(y1 - r), width: String(r * 2), height: String(r * 2), rx: '7', fill: 'rgba(255,255,255,.35)', stroke: col, 'stroke-width': '3', 'stroke-dasharray': m.dropped || m.attract ? '' : '5 4' });
+      else mk('circle', { cx: String(x1), cy: String(y1), r: String(r), fill: 'rgba(255,255,255,.35)', stroke: col, 'stroke-width': '3', 'stroke-dasharray': m.dropped || m.attract ? '' : '5 4' });
       if (m.dropped) {
         const e = mk('text', { x: String(x1), y: String(y1 + t * 0.12), 'text-anchor': 'middle', 'font-size': String(t * 0.34), 'font-weight': '800', fill: col });
         e.textContent = '✓';
@@ -566,8 +567,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
     else if (el.closest('.again-btn')) deps.go({ screen: 'play', levelId: level.id });
     else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
-    else if (el.closest('.board') && sel >= 0) select(-1);
+    else if (sel >= 0 && !el.closest('.footer, .overlay, .header, .sheet')) select(-1);
   };
+  const onKey = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Escape' && sel >= 0) select(-1);
+  };
+  window.addEventListener('keydown', onKey);
   root.addEventListener('click', onClick);
   const ro = new ResizeObserver(() => layout());
   ro.observe(wrap);
@@ -615,6 +620,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     ro.disconnect();
     window.removeEventListener('orientationchange', layout);
     root.removeEventListener('click', onClick);
+    window.removeEventListener('keydown', onKey);
     table.dispose();
   };
 }

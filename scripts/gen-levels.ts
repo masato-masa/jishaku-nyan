@@ -24,10 +24,10 @@ interface Conf {
   strong: [number, number];
 }
 export const CONFS: Conf[] = [
-  { sizes: [[4, 4], [4, 5], [5, 5]], walls: [1, 4], mags: [1, 3], poles: false, balls: [1, 3], bowls: [1, 2], colored: false, ice: [0, 0], mov: [0, 0], strong: [0, 0] },
+  { sizes: [[4, 4], [4, 5], [5, 5], [5, 5]], walls: [1, 4], mags: [1, 3], poles: false, balls: [1, 3], bowls: [1, 2], colored: false, ice: [0, 0], mov: [0, 0], strong: [0, 0] },
   { sizes: [[5, 5]], walls: [2, 5], mags: [2, 4], poles: true, balls: [2, 3], bowls: [1, 2], colored: false, ice: [0, 0], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 5], [5, 6]], walls: [2, 5], mags: [2, 4], poles: true, balls: [2, 3], bowls: [1, 2], colored: false, ice: [1, 3], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 5], [5, 6], [6, 6]], walls: [2, 6], mags: [2, 4], poles: true, balls: [2, 4], bowls: [2, 3], colored: true, ice: [0, 2], mov: [0, 0], strong: [0, 0] },
+  { sizes: [[5, 5], [5, 6], [6, 6]], walls: [2, 6], mags: [2, 4], poles: true, balls: [2, 4], bowls: [1, 2], colored: false, ice: [1, 3], mov: [0, 0], strong: [0, 0] },
+  { sizes: [[5, 6], [6, 6], [6, 7]], walls: [2, 6], mags: [2, 4], poles: true, balls: [2, 4], bowls: [2, 3], colored: true, ice: [0, 2], mov: [0, 0], strong: [0, 0] },
   { sizes: [[5, 6], [6, 6]], walls: [2, 6], mags: [1, 3], poles: true, balls: [2, 3], bowls: [1, 3], colored: true, ice: [0, 1], mov: [1, 2], strong: [0, 0] },
   { sizes: [[6, 6]], walls: [3, 6], mags: [1, 3], poles: true, balls: [2, 4], bowls: [1, 3], colored: true, ice: [0, 1], mov: [0, 1], strong: [1, 1] },
   { sizes: [[6, 6], [6, 7]], walls: [3, 7], mags: [2, 3], poles: true, balls: [3, 4], bowls: [2, 3], colored: true, ice: [1, 2], mov: [1, 1], strong: [0, 1] },
@@ -46,7 +46,18 @@ export const PAR_T = [
   [5, 7, 9, 11, 12],
 ];
 /** 2〜5 面目の log10(でたらめ成功率) の目標。ワールド順に下げる */
-export const RATE_T = [-1.1, -1.6, -2.1, -2.5, -2.9, -3.25, -3.75, -4.5];
+/** 2〜5 面目の 到達できる状態数の目標（山のぼりの先でなく 選ぶときの重み）。1 面目は 小さいまま */
+export const STATE_T = [
+  [2, 15, 25, 40, 60],
+  [4, 25, 40, 70, 100],
+  [4, 35, 60, 100, 150],
+  [8, 50, 90, 150, 220],
+  [10, 70, 120, 200, 300],
+  [14, 90, 150, 250, 380],
+  [20, 110, 200, 320, 500],
+  [30, 300, 500, 700, 1000],
+];
+export const RATE_T = [-1.0, -1.5, -1.95, -2.4, -2.85, -3.25, -3.65, -4.4];
 
 /** 盤の中身を 1 マス 1 文字で持つ（山のぼりで 1 つずつ動かすため） */
 interface Lay {
@@ -316,10 +327,11 @@ function pickWorld(w: number, pool: Cand[]): Cand[] | null {
   const slots: Cand[][] = [lead, ...[2, 3, 4, 5].map((s) => pool.filter((c) => newElementUsed(w, c) && isSkilled(c.info, s)))];
   const cost = (slot: number, c: Cand): number => {
     const dp = Math.abs(c.info.par - PAR_T[w]![slot]!);
-    if (slot === 0) return dp * 2 + (area(c) > 20 ? 1 : 0);
+    const ds = Math.abs(Math.log10(c.info.states) - Math.log10(STATE_T[w]![slot]!));
+    if (slot === 0) return dp * 2 + (area(c) > 25 ? 1 : 0) + ds * 0.5;
     const dr = Math.abs(Math.log10(Math.max(c.info.rate, 1e-12)) - (RATE_T[w]! + (slot - 3) * 0.15));
     const over = Math.log10(Math.max(c.info.rate, 1e-12)) - (RATE_T[w]! + 0.5); // 前のワールドより成功率が高くならないように、目標より高いほど強く罰する
-    return dp * 1.2 + dr * 2 + Math.max(0, over) * 6;
+    return dp * 1.2 + dr * 2 + ds * 5 + Math.max(0, over) * 6;
   };
   type Cell = { cost: number; prev: number };
   const table: Cell[][] = [];
