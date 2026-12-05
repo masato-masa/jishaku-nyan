@@ -121,7 +121,7 @@ export function iconSvg(): string {
 /** ホームの絵: 鉄のたまが 磁石に ひきよせられて、おさらへ（CSS で動かす） */
 export function heroHtml(): string {
   return (
-    `<div class="hero" role="img" aria-label="磁石が 鉄のたまを ひきよせる絵">` +
+    `<div class="hero" role="img" aria-label="磁石が鉄のたまを引き寄せる絵">` +
     `<div class="hero-floor"></div>` +
     `<div class="hero-mag">${magnetSvg(1)}</div>` +
     `<div class="hero-b hero-b1">${ballSvg(0)}</div><div class="hero-b hero-b2">${ballSvg(2)}</div><div class="hero-b hero-b3">${ballSvg(1)}</div>` +

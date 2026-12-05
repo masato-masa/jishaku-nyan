@@ -61,7 +61,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     <div class="app game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">ステージ ${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
@@ -69,26 +69,26 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           </div>
         </div>
         <div class="status-bar">
-          <span class="stat"><span class="stat-label">てすう</span><span class="stat-num moves">0</span><span class="stat-label">/ めやす ${level.par}</span></span>
-          <span class="stat"><span class="stat-label">のこり</span><span class="stat-num left">0</span><span class="stat-label">こ</span></span>
+          <span class="stat"><span class="stat-label">手数</span><span class="stat-num moves">0</span><span class="stat-label">/ 目安 ${level.par}</span></span>
+          <span class="stat"><span class="stat-label">残り</span><span class="stat-num left">0</span><span class="stat-label">こ</span></span>
         </div>
       </header>
-      <div class="board-wrap"><div class="stage"><div class="board" role="group" aria-label="鉄の駒の盤。磁石をタップして えらび、もういちど タップで 引きよせる・はじく"></div></div></div>
+      <div class="board-wrap"><div class="stage"><div class="board" role="group" aria-label="鉄の駒の盤。磁石をタップして選び、もう一度タップで引きよせる・弾く"></div></div></div>
       <p class="msg" aria-live="polite"></p>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="footer tools">
-        <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+        <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">ぜんぶ はいった！</p>
+          <p class="message-title">全部はいった！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もういちど</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
+            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
             <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
           </div>
         </div>
@@ -132,7 +132,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     el.dataset.mi = String(mi);
     const r = Math.floor(m.cell / cols) + 1;
     const c = (m.cell % cols) + 1;
-    el.setAttribute('aria-label', `${r} 行 ${c} 列の ${m.strong ? 'つよい' : poleName(m.pole)}磁石`);
+    el.setAttribute('aria-label', `${r} 行 ${c} 列の ${m.strong ? '強い' : poleName(m.pole)}磁石`);
     (el as HTMLButtonElement).type = 'button';
     magEls[mi] = el;
   });
@@ -152,7 +152,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (!pc.ball) {
       (el as HTMLButtonElement).type = 'button';
       el.dataset.mi = String(mi);
-      el.setAttribute('aria-label', `うごく ${poleName(pc.pole)}磁石`);
+      el.setAttribute('aria-label', `動く ${poleName(pc.pole)}磁石`);
       magEls[mi!] = el;
     }
     board.appendChild(el);
@@ -353,13 +353,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const selMsg = (): string => {
     if (sel < 0) return '';
     const p = preview(sel);
-    if (!p) return 'この磁石では いま なにも うごかないよ';
+    if (!p) return 'この磁石ではいまなにも動かないよ';
     const parts: string[] = [];
-    if (p.pulls) parts.push(`ひきよせる ${p.pulls}こ`);
-    if (p.pushes) parts.push(`はじく ${p.pushes}こ`);
-    if (p.ice) parts.push('氷が われる');
+    if (p.pulls) parts.push(`引き寄せる ${p.pulls}こ`);
+    if (p.pushes) parts.push(`弾く ${p.pushes}こ`);
+    if (p.ice) parts.push('氷がわれる');
     if (p.drops) parts.push(`おさらへ ${p.drops}こ`);
-    return `${parts.join('・')} ― もういちど タップで きめる`;
+    return `${parts.join('・')} ― もう一度タップできめる`;
   };
   const select = (mi: number): void => {
     if (sel >= 0) magEls[sel]?.classList.remove('sel');
@@ -388,7 +388,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (dead) {
       if (!stuckShown || announce) {
         sfx.stuck();
-        setMsg('もう ぜんぶは そろえられないよ。「ひとつもどす」か「やりなおし」を おそう', true);
+        setMsg('もう全部は揃えられないよ。「一つ戻す」か「やり直し」をおそう', true);
       }
       stuckShown = true;
     } else {
@@ -423,11 +423,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         board.appendChild(sp);
       }
     }
-    srEl.textContent = 'ぜんぶ はいった！';
+    srEl.textContent = '全部はいった！';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(s);
-      q('.message-sub').textContent = `${moves.length} 手（めやす ${level.par} 手）`;
+      q('.message-sub').textContent = `${moves.length} 手（目安 ${level.par} 手）`;
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1300);
   };
@@ -518,13 +518,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     clearHint();
     sfx.hint();
     if (!table.ready) {
-      setMsg('かんがえ中…');
+      setMsg('考え中…');
       await table.done;
     }
     if (disposed || cleared) return;
     const d = table.distOf(cur());
     if (d === -1) {
-      setMsg('もう そろえられないよ。「ひとつもどす」か「やりなおし」を おそう', true, 4200);
+      setMsg('もう揃えられないよ。「一つ戻す」か「やり直し」をおそう', true, 4200);
       undoBtn.classList.add('hint');
       return;
     }
@@ -533,7 +533,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hintMove = mi;
     magEls[mi]?.classList.add('hint');
     select(mi);
-    setMsg(`この磁石を おすと いいよ（もういちど タップで きめる）`, true);
+    setMsg(`この磁石を押すといいよ（もう一度タップできめる）`, true);
     window.clearTimeout(hintTimer);
     hintTimer = window.setTimeout(clearHint, 7000);
   };
@@ -550,7 +550,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           b.classList.remove('shake');
           void b.offsetWidth;
           b.classList.add('shake');
-          setMsg('この磁石では なにも うごかないよ', true, 1800);
+          setMsg('この磁石ではなにも動かないよ', true, 1800);
         }
       } else {
         sfx.select();
