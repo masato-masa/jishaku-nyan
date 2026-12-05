@@ -24,16 +24,8 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(): void {
   openSheet(
-    `<h2 class="sheet-title">遊びかた</h2>
-     <ul class="help-list">
-       <li><b>磁石</b>を タップして えらび、<b>もういちど タップ</b>で きめる。えらぶと、どの鉄が どこへ うごくか 点線で 見える。</li>
-       <li>磁石から 上下左右に のびる線の上で、<b>いちばん手前の鉄</b>が はんのうする（かべ・氷・動かない磁石の 向こうは 見えない）。</li>
-       <li>N と S、極のない 灰色の鉄は <b>ひき合う</b>。<b>同じ極は はじき合う</b>。ひかれた鉄は 磁石の となりまで、はじかれた鉄は かべや 駒に ぶつかるまで すべる。</li>
-       <li>鉄が <b>おさら</b>の上を 通ると おちて 入る。ぜんぶ 入れたら クリア。手数が めやすに ちかいほど ★が ふえる。</li>
-       <li>N は 赤い まる、S は 青い しかく、極のない鉄は 灰色の たま。N / S の おさらには 同じ極の 鉄だけ 入る。</li>
-       <li>氷は はじかれた鉄が ぶつかると われる。台つきの 磁石は ほかの磁石で うごく。金色の つよい磁石は ならんだ鉄を まとめて 引く。</li>
-       <li>順番を まちがえると 詰む。そのときは 「ひとつもどす」か「やりなおし」。こまったら ヒント（そのとおり おせば かならず そろう）。</li>
-     </ul>
+    `<h2 class="sheet-title">遊び方</h2>
+     <ul class="help-list" style="list-style:none;padding-left:0"><li>磁石を選んでタップすると、鉄が引き寄せられたり弾かれたりして動きます。すべての鉄をお皿に入れよう。</li></ul>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );
 }
