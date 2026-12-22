@@ -119,4 +119,10 @@ export const settings = {
   setSfx(v: boolean): void {
     kv.set('jishaku:sfx', v ? '1' : '0');
   },
+  bgm(): boolean {
+    return kv.get('jishaku:bgm') !== '0';
+  },
+  setBgm(v: boolean): void {
+    kv.set('jishaku:bgm', v ? '1' : '0');
+  },
 };

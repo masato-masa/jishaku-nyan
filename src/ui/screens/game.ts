@@ -1,8 +1,8 @@
-import { getLevel, nextLevelId, worldIndexOf, ALL_LEVELS } from '../../levels.ts';
-import { GONE, WORLD_CONF, compile, isSolved, press, ballsLeft, starsOf, type Trace } from '../../logic.ts';
+import { getLevel, nextLevelId, ALL_LEVELS } from '../../levels.ts';
+import { GONE, compile, isSolved, press, ballsLeft, type Trace } from '../../logic.ts';
 import { Table } from '../../table.ts';
-import { ballSvg, bowlSvg, iceSvg, magnetSvg, wallSvg } from '../art.ts';
-import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
+import { artUrl, ballSvg, bowlSvg, iceSvg, magnetSvg, wallSvg } from '../art.ts';
+import { iconBack, iconGear, iconHelp, iconHint, iconPaw, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
 import type { Deps } from '../types.ts';
@@ -10,7 +10,8 @@ import type { Deps } from '../types.ts';
 
 /** 画面の見出し用: 全ステージを通した番号（1 始まり） */
 const stageNo = (id: string): number => ALL_LEVELS.findIndex((l) => l.id === id) + 1;
-const stars = (n: number): string => [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
+/** 難易度の肉球（1〜5）。面はワールド順に難しくなるので、40 面を 8 面ごとに 1 段（にゃんどくと同じ表示） */
+const bandOf = (id: string): number => Math.min(5, Math.max(1, Math.ceil(stageNo(id) / 8)));
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const MAX_T = 96; // 1 マスの最大（px）
@@ -31,7 +32,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const level = def;
   const C = compile(level);
   const { rows, cols, n, P } = C;
-  const wi = worldIndexOf(level.id);
   const next = nextLevelId(level.id);
   const noMotion = reduced();
 
@@ -74,6 +74,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="status-bar">
           <span class="stat"><span class="stat-label">手数</span><span class="stat-num moves">0</span><span class="stat-label">/ 目安 ${level.par}</span></span>
           <span class="stat"><span class="stat-label">残り</span><span class="stat-num left">0</span><span class="stat-label">こ</span></span>
+          <span class="stat" aria-label="難易度 ${bandOf(level.id)} / 5"><span class="stat-label">難易度</span><span class="difficulty-paws">${[1, 2, 3, 4, 5].map((i) => iconPaw(i <= bandOf(level.id))).join('')}</span></span>
         </div>
       </header>
       <div class="board-wrap"><div class="stage"><div class="board" role="group" aria-label="鉄の駒の盤。磁石をタップして選び、もう一度タップで引きよせる・弾く"></div></div></div>
@@ -86,13 +87,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">全部はいった！</p>
-          <p class="message-stars"></p>
+          <div class="clear-cats" aria-hidden="true"><img class="cc-cat" src="${artUrl('cat-magnet')}" alt="" draggable="false" /></div>
+          <p class="message-title">クリア！</p>
           <p class="message-sub"></p>
           <div class="message-buttons">
             <button class="sheet-btn next-btn" type="button">次へ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
-            <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
+            <button class="sheet-link home-btn2" type="button">ホームへ</button>
           </div>
         </div>
       </div>
@@ -346,7 +346,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     q('.left').textContent = String(ballsLeft(C, cur()));
     undoBtn.disabled = (moves.length === 0 && !stash) || cleared;
   };
-  const baseMsg = (): string => (level.id.endsWith('-1') ? WORLD_CONF[wi]!.teach : '');
+  // 盤の下には、操作に応じた知らせ（選んだ磁石の予告・詰み）だけを出す。面の説明・手筋の一言は出さない（2026-12-08 ユーザー指定）
+  const baseMsg = (): string => '';
   const setMsg = (text: string, note = false, ms = 0): void => {
     window.clearTimeout(noteTimer);
     msgEl.textContent = text;
@@ -410,7 +411,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     select(-1);
     window.clearTimeout(noteTimer);
     setMsg('');
-    const s = deps.store.record(level.id, moves.length, level.par);
+    deps.store.record(level.id, moves.length, level.par);
     refresh();
     board.classList.add('solved');
     root.classList.add('is-cleared');
@@ -429,8 +430,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     srEl.textContent = '全部はいった！';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
-      q('.message-stars').innerHTML = stars(s);
-      q('.message-sub').textContent = `${moves.length} 手（目安 ${level.par} 手）`;
+      q('.message-sub').textContent = `ステージ ${stageNo(level.id)} 突破 · ${moves.length} 手（目安 ${level.par} 手）`;
       q('.game-message').hidden = false;
     }, noMotion ? 300 : 1300);
   };
@@ -568,8 +568,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.retry-btn')) retry();
     else if (el.closest('.hint-btn')) void hint();
     else if (el.closest('.next-btn') && next) deps.go({ screen: 'play', levelId: next });
-    else if (el.closest('.again-btn')) deps.go({ screen: 'play', levelId: level.id });
-    else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
+    else if (el.closest('.home-btn2')) deps.go({ screen: 'home' });
     else if (sel >= 0 && !el.closest('.footer, .overlay, .header, .sheet')) select(-1);
   };
   const onKey = (ev: KeyboardEvent): void => {

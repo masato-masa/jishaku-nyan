@@ -6,6 +6,7 @@ import { Progress } from './ui/storage.ts';
 import { renderGame } from './ui/screens/game.ts';
 import { renderHome } from './ui/screens/home.ts';
 import { renderSelect } from './ui/screens/select.ts';
+import { sfx, warmUp } from './ui/sfx.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const store = new Progress();
@@ -23,3 +24,15 @@ router.onChange((route) => {
   else cleanup = renderGame(app, route.levelId, deps);
 });
 router.start();
+
+// すべてのボタンに音（自分で音を鳴らすボタン = 磁石・一つ戻す・やり直し・ヒント・ステージの行 は除く）
+document.addEventListener('pointerdown', () => warmUp(), { once: true, capture: true });
+document.addEventListener(
+  'click',
+  (ev) => {
+    const b = (ev.target as HTMLElement).closest('button');
+    if (!b || b.disabled || b.closest('[data-mi], .undo-btn, .retry-btn, .hint-btn, .stage-row, .sheet-close')) return;
+    sfx.ui();
+  },
+  true,
+);

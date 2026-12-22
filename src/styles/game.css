@@ -71,11 +71,61 @@
   display: block;
   transition: transform 0.2s var(--ease), opacity 0.2s;
 }
-.pi svg {
+.pi svg,
+.pi .art {
   width: 100%;
   height: 100%;
   display: block;
   overflow: visible;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+/* 極の札（N = 赤いまる、S = 青いしかく）。色だけに頼らないための文字の目印 */
+.pole-tag {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  height: 34%;
+  font-size: calc(var(--t, 60px) * 0.2);
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.35);
+  pointer-events: none;
+}
+.pole-tag.n {
+  background: #d9455a;
+  border-radius: 50%;
+}
+.pole-tag.s {
+  background: #3f7fd6;
+  border-radius: 22%;
+}
+.pole-tag.low {
+  left: 33%;
+  bottom: 2%;
+}
+.pole-tag.center {
+  left: 33%;
+  top: 33%;
+}
+/* 動く磁石: 点線の台の上に のっている */
+.mov-base {
+  position: absolute;
+  inset: 4%;
+  border-radius: 18%;
+  background: rgb(255 253 246 / 0.75);
+  border: 2px dashed rgb(115 80 86 / 0.5);
+}
+.mov-in {
+  position: absolute;
+  inset: 13%;
+}
+.art.glow {
+  filter: drop-shadow(0 0 calc(var(--t, 60px) * 0.06) #ffd25a);
 }
 .piece {
   z-index: 4;
@@ -292,12 +342,6 @@ button.mag {
   font-weight: 700;
   color: var(--title);
 }
-.message-stars {
-  margin: 2px 0;
-  font-size: 2rem;
-  letter-spacing: 6px;
-  animation: bounce 720ms 300ms cubic-bezier(0.34, 1.7, 0.5, 1) both;
-}
 @keyframes bounce {
   from {
     transform: scale(0.5) translateY(14px);
@@ -318,18 +362,46 @@ button.mag {
   gap: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .message-stars,
   .mag.sel::after,
   .mag.hint::after,
   .mag.pressed .pi,
   .mag.shake .pi,
   .tool.hint,
-  .spark,
-  .hero-b1 {
+  .spark {
     animation: none;
   }
   .pi,
   .board {
     transition: none;
+  }
+}
+
+/* 難易度の肉球（2 行目。にゃんどくと同じ） */
+.difficulty-paws {
+  display: flex;
+  gap: 4px;
+}
+.paw {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+/* クリアの猫 */
+.clear-cats {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 4px;
+  min-height: 92px;
+}
+.cc-cat {
+  display: block;
+  width: min(46%, 130px);
+  height: auto;
+  filter: drop-shadow(0 3px 5px rgb(115 80 86 / 0.25));
+  animation: bounce 620ms cubic-bezier(0.34, 1.7, 0.5, 1) 0.1s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-cat {
+    animation: none;
   }
 }
