@@ -1,20 +1,19 @@
 // じしゃくにゃん: 盤の規則。画面・探索・生成・監査がすべてここを使う。
 //
 // 盤の文字（面の定義 grid）
-//   .  ゆか        #  かべ（こわれない）      i  こおり（はじかれた駒が ぶつかると われる）
-//   g  おさら（どの鉄でも入る）  x  おさら（N の鉄だけ）  y  おさら（S の鉄だけ）
-//   N S  かためた磁石（N 極・S 極）     K  つよい磁石（極をえらばず ならんだ駒を まとめて引く）
+//   .  ゆか        #  いわ（こわれない かべ）      g  あな（鉄が 落ちる）
+//   N S  かためた磁石（N 極・S 極）
 //   n s  うごく磁石（N 極・S 極。ほかの磁石に引かれ・はじかれる）
-//   o  鉄のたま（極なし。どの磁石にも引かれる）   p  N の鉄球    q  S の鉄箱
+//   p  N の鉄球    q  S の鉄箱
+//   （2026-12-23 ユーザー指定で 極なしの鉄 o・こおり i・つよい磁石 K・しるしつきの おさら x y は なくした）
 //
 // 磁石を 1 回おすと（= 1 手）、その磁石から上下左右にのびる 4 本の直線について、
-//   いちばん手前にある「動く駒」（鉄・うごく磁石）がはんのうする。手前に かべ・こおり・かためた磁石が あれば そこで見えなくなる。
-//   つよい磁石は 見えるかぎり、ならんだ駒ぜんぶ（手前から順に）はんのうする。
-//   はんのう: ちがう極・極なしは ひきよせられ（磁石のとなりか手前の駒のとなりまで すべる）、
-//             おなじ極は はじかれる（かべ・駒・磁石・盤のふちに ぶつかるまで すべる）。つよい磁石は いつも引く。
-//   はじかれた駒が こおりに ぶつかると、こおりが われて ゆかになり、駒はそこで止まる。
-//   鉄が おさらの上を通る（止まる）と、入れる おさらなら おちて 消える。入れない おさらは そのまま通りすぎる。
-//   ぜんぶの鉄が おさらに 入ったらクリア。
+//   見える「動く駒」（鉄・うごく磁石）が ぜんぶ はんのうする。いわ・かためた磁石が あれば そこで見えなくなる（駒の向こうは見える）。
+//   はんのう: ちがう極は ひきよせられ（磁石のとなりか 手前の駒のとなりまで すべる）、
+//             おなじ極は はじかれる（いわ・駒・磁石・盤のふちに ぶつかるまで すべる）。
+//   1 本の線の中では、はじかれる駒を 遠いほうから、そのあと ひきよせられる駒を 近いほうから 動かす（列が まとまって動く）。
+//   鉄が あなの上を通る（止まる）と おちて 消える。
+//   ぜんぶの鉄が あなに 入ったらクリア。
 
 export interface LevelDef {
   id: string; // "1-1" 〜 "8-5"
@@ -84,31 +83,17 @@ export function compile(def: LevelDef): Compiled {
         case '#':
           wall[i] = 1;
           break;
-        case 'i':
-          iceAt[i] = iceCell.length;
-          iceCell.push(i);
-          break;
         case 'g':
           bowl[i] = 1;
           break;
-        case 'x':
-          bowl[i] = 2;
-          break;
-        case 'y':
-          bowl[i] = 3;
-          break;
         case 'N':
         case 'S':
-        case 'K':
           fixedCells.push(i);
-          magnets.push({ cell: i, piece: -1, pole: ch === 'S' ? 2 : 1, strong: ch === 'K' });
+          magnets.push({ cell: i, piece: -1, pole: ch === 'S' ? 2 : 1, strong: false });
           break;
         case 'n':
         case 's':
           mags.push({ cell: i, pole: ch === 's' ? 2 : 1 });
-          break;
-        case 'o':
-          balls.push({ cell: i, pole: 0 });
           break;
         case 'p':
           balls.push({ cell: i, pole: 1 });
@@ -176,7 +161,7 @@ export const ballsLeft = (C: Compiled, s: Uint8Array): number => {
 
 /** 極の組み合わせ: true = 引く（引きよせられる）、false = はじく */
 export function attracts(mag: MagnetDef, piece: PieceDef): boolean {
-  return mag.strong || piece.pole === 0 || piece.pole !== mag.pole;
+  return piece.pole !== mag.pole;
 }
 
 /** 1 つの駒の動き（見せるため。ghost / アニメーション用） */
@@ -197,7 +182,7 @@ export interface Trace {
 }
 
 /** おさらは この鉄を受けとるか */
-const accepts = (bowl: number, pole: number): boolean => bowl === 1 || (bowl === 2 && pole === 1) || (bowl === 3 && pole === 2);
+const accepts = (bowl: number, _pole: number): boolean => bowl > 0;
 
 /**
  * 磁石 mi をおす。状態が変わらなければ null。
@@ -229,14 +214,13 @@ export function press(C: Compiled, st: Uint8Array, mi: number, trace?: Trace): U
     while (r >= 0 && r < rows && c >= 0 && c < cols) {
       const o = occ[r * cols + c]!;
       if (o < 0) break;
-      if (o > 0) {
-        seen.push(o - 1);
-        if (!mg.strong) break;
-      }
+      if (o > 0) seen.push(o - 1);
       r += dr;
       c += dc;
     }
-    for (const k of seen) {
+    // はじかれる駒を 遠いほうから、そのあと ひきよせられる駒を 近いほうから
+    const order = [...seen.filter((k) => !attracts(mg, C.pieces[k]!)).reverse(), ...seen.filter((k) => attracts(mg, C.pieces[k]!))];
+    for (const k of order) {
       const pc = C.pieces[k]!;
       const att = attracts(mg, pc);
       const from = out[k]!;
@@ -309,7 +293,16 @@ export function factsOf(C: Compiled, st: Uint8Array, mi: number): Facts {
       if (C.bowl[m.to]! >= 2) f.colorDrop++;
     }
   }
-  if (C.magnets[mi]!.strong && tr.hit >= 2) f.strongMulti = true;
+  // 1 本の線で 2 つ以上 動いた（列が まとまって動いた）
+  const lineOf = new Map<number, number>();
+  const mc = C.magnets[mi]!.piece >= 0 ? st[C.magnets[mi]!.piece]! : C.magnets[mi]!.cell;
+  for (const m of tr.moved) {
+    const dr = Math.sign(Math.floor(m.from / C.cols) - Math.floor(mc / C.cols));
+    const dc = Math.sign((m.from % C.cols) - (mc % C.cols));
+    const key = dr * 3 + dc;
+    lineOf.set(key, (lineOf.get(key) ?? 0) + 1);
+  }
+  for (const v of lineOf.values()) if (v >= 2) f.strongMulti = true;
   return f;
 }
 
@@ -320,12 +313,12 @@ export interface WorldConf {
   teach: string;
 }
 export const WORLD_CONF: WorldConf[] = [
-  { name: 'ひきよせ', teach: '磁石をタップして選び、もう一度タップで引き寄せる。鉄を全部おさらへ' },
-  { name: '弾く', teach: '同じ極ははじき合う。N と S はひき合う（極のない灰色の鉄はどちらにもひかれる）' },
-  { name: 'こおり', teach: 'はじかれた鉄が氷にぶつかると、氷がわれて道になる' },
-  { name: 'おさらの印', teach: '「N」「S」のおさらには、同じ極の鉄だけ入る。違う鉄はそのまま通りすぎる' },
+  { name: 'ひきよせ', teach: '磁石をタップして選び、もう一度タップ。N と S はひき合う。鉄を全部あなへ' },
+  { name: '弾く', teach: '同じ極ははじき合う。はじかれた鉄は、ぶつかるまですべる' },
+  { name: 'ならんで動く', teach: '線の上の鉄は、手前も奥も全部いっしょに動く' },
   { name: 'うごく磁石', teach: '台つきの磁石は他の磁石にひかれ、はじかれて動く。押しても動く' },
-  { name: 'つよい磁石', teach: '金色のつよい磁石は、並んだ鉄をまとめて引き寄せる（極はえらばない）' },
   { name: 'まぜまぜ', teach: 'ここまでのしかけが全部混ざる。順番をよく考えよう' },
-  { name: 'しあげ', teach: '最後の 7×7。一つ順番を間違えると詰むよ' },
+  { name: 'ひろい盤', teach: '盤が広くなる。どの磁石から押すかが大事' },
+  { name: 'てごわい', teach: '一つ順番を間違えると、もう戻せないこともある' },
+  { name: 'しあげ', teach: '最後の 7×7。全部の鉄をあなへ' },
 ];

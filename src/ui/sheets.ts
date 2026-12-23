@@ -43,12 +43,11 @@ export function openHelpSheet(): void {
   openSheet(
     `<h2 class="sheet-title">遊び方</h2>
      <ul class="help-list">
-       <li>磁石を押すと、上下左右の線でいちばん手前の鉄が動きます。</li>
-       <li>色ちがいの極と灰色の鉄は引き寄せられ、同じ極ははじかれます。</li>
-       <li>金色の磁石は、並んだ鉄をまとめて引き寄せます。</li>
-       <li>鉄を全部、猫のおさらに入れたらクリアです。</li>
+       <li>磁石を押すと、上下左右の線の上にある鉄が全部動きます（岩で止まります）。</li>
+       <li>N と S はひき合い、同じ極ははじき合います。</li>
+       <li>鉄を全部あなに落としたらクリアです。</li>
      </ul>
-     <div class="legend">${pic('magnet-n', 'N の磁石')}${pic('ball', '鉄')}${pic('bowl', 'おさら')}${pic('ice', '氷（割れる）')}${pic('wall', 'かべ')}${pic('magnet-strong', '強い磁石')}</div>
+     <div class="legend">${pic('magnet-n', 'N の磁石')}${pic('ball-n', 'N の鉄')}${pic('box-s', 'S の鉄')}${pic('hole', 'あな')}${pic('rock', '岩')}</div>
      <h3 class="help-sub">操作</h3>
      <ul class="help-list"><li>磁石をタップで選ぶと、行き先が出ます。もう一度タップで動かします。</li></ul>
      <button class="sheet-btn sheet-close" type="button">閉じる</button>`,

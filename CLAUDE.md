@@ -4,12 +4,12 @@
 
 ## このゲームの決まり
 
-磁石をタップして鉄の駒を引き寄せ・はじき、全部を猫のおさらへ入れる順序パズル（全 40 面・8 ワールド）。規則の正本は `src/logic.ts` の冒頭、仕様・検証は README.md。全アプリ共通の進め方は Vault の CLAUDE.md。
+磁石をタップして鉄の駒を引き寄せ・はじき、全部をあなへ落とす順序パズル（全 40 面・8 ワールド）。2026-12-23 ユーザー指定で規則を変えた: 鉄は N と S だけ、こおり・つよい磁石・しるしつきのおさらは廃止、磁石はいつも線の上の駒をぜんぶ動かす、おさら → あな（吸いこまれる演出）、かべ → 岩（rock.webp）、詰みの知らせは出さない。規則の正本は `src/logic.ts` の冒頭、仕様・検証は README.md。全アプリ共通の進め方は Vault の CLAUDE.md。
 
 - ヘッダー・シート・ホームは shared-ui（`src/styles/shared/`・`src/ui/shared/` は生成物。直接編集しない）。
 - 規則（`src/logic.ts`）・面（`src/levels.json`）を変えたら `npm test`（2 つの独立実装で par・詰み・ヒントを照合）。規則を変えるときは持ち主に聞く。
 - 保存キーの接頭辞は `jishaku:`。dev ポートは 5396。公開は `npm run deploy`（gh-pages）。ゲーム棚（all-game）にも写す（`scripts/games.txt`）。
-- 絵は ChatGPT 製の透明 PNG（`assets-src/`、git 管理外）→ `npm run art`（`scripts/slice-art.mjs`）→ `public/art/*.webp`。コードで描いた絵を本番に使わない。音はにゃんどくの録音（`src/assets/`）。
+- 絵は ChatGPT 製の透明 PNG（`assets-src/`、git 管理外）→ `npm run art`（`scripts/slice-art.mjs`）→ `public/art/*.webp`。あなは `node scripts/hole-art.mjs`（マゼンタ地の `assets-src/hole.png` を抜く）。コードで描いた絵を本番に使わない。音はにゃんどくの録音（`src/assets/`）。
 - ゲームは必ず `?mute` を付けて開く。
 
 ---

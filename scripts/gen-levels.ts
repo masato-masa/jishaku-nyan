@@ -15,23 +15,20 @@ interface Conf {
   sizes: [number, number][];
   walls: [number, number];
   mags: [number, number]; // かためた磁石（N S）
-  poles: boolean; // 鉄・磁石に N/S を つかう
   balls: [number, number];
-  bowls: [number, number];
-  colored: boolean;
-  ice: [number, number];
+  bowls: [number, number]; // あな
   mov: [number, number];
-  strong: [number, number];
 }
+// 2026-12-23 ユーザー指定: 鉄は N と S だけ、こおり・つよい磁石・しるしつきの おさらは なし（磁石は いつも 線の上を ぜんぶ動かす）
 export const CONFS: Conf[] = [
-  { sizes: [[4, 4], [4, 5], [5, 5], [5, 5]], walls: [1, 4], mags: [1, 3], poles: false, balls: [1, 3], bowls: [1, 2], colored: false, ice: [0, 0], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 5]], walls: [2, 5], mags: [2, 4], poles: true, balls: [2, 3], bowls: [1, 2], colored: false, ice: [0, 0], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 5], [5, 6], [6, 6]], walls: [2, 6], mags: [2, 4], poles: true, balls: [2, 4], bowls: [1, 2], colored: false, ice: [1, 3], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 6], [6, 6], [6, 7]], walls: [2, 6], mags: [2, 4], poles: true, balls: [2, 4], bowls: [2, 3], colored: true, ice: [0, 2], mov: [0, 0], strong: [0, 0] },
-  { sizes: [[5, 6], [6, 6]], walls: [2, 6], mags: [1, 3], poles: true, balls: [2, 3], bowls: [1, 3], colored: true, ice: [0, 1], mov: [1, 2], strong: [0, 0] },
-  { sizes: [[6, 6]], walls: [3, 6], mags: [1, 3], poles: true, balls: [2, 4], bowls: [1, 3], colored: true, ice: [0, 1], mov: [0, 1], strong: [1, 1] },
-  { sizes: [[6, 6], [6, 7]], walls: [3, 7], mags: [2, 3], poles: true, balls: [3, 4], bowls: [2, 3], colored: true, ice: [1, 2], mov: [1, 1], strong: [0, 1] },
-  { sizes: [[7, 7]], walls: [4, 8], mags: [2, 4], poles: true, balls: [3, 5], bowls: [2, 3], colored: true, ice: [1, 3], mov: [0, 2], strong: [0, 1] },
+  { sizes: [[4, 4], [4, 5], [5, 5], [5, 5]], walls: [1, 4], mags: [1, 3], balls: [1, 3], bowls: [1, 2], mov: [0, 0] },
+  { sizes: [[5, 5]], walls: [2, 5], mags: [2, 4], balls: [2, 3], bowls: [1, 2], mov: [0, 0] },
+  { sizes: [[5, 5], [5, 6], [6, 6]], walls: [2, 6], mags: [2, 3], balls: [3, 4], bowls: [1, 2], mov: [0, 0] },
+  { sizes: [[5, 6], [6, 6]], walls: [2, 6], mags: [1, 3], balls: [2, 3], bowls: [1, 3], mov: [1, 2] },
+  { sizes: [[6, 6]], walls: [3, 6], mags: [2, 3], balls: [3, 4], bowls: [1, 3], mov: [0, 1] },
+  { sizes: [[6, 6], [6, 7]], walls: [3, 7], mags: [2, 4], balls: [3, 4], bowls: [2, 3], mov: [0, 1] },
+  { sizes: [[6, 7], [7, 7]], walls: [3, 7], mags: [2, 3], balls: [3, 5], bowls: [2, 3], mov: [1, 1] },
+  { sizes: [[7, 7]], walls: [4, 8], mags: [2, 4], balls: [3, 5], bowls: [2, 3], mov: [0, 2] },
 ];
 
 /** 目標: 1 面目は 小さく 2〜5 面目は par が 少しずつ上がる。 */
@@ -64,15 +61,14 @@ interface Lay {
   rows: number;
   cols: number;
   g: string[];
-  poles: boolean;
 }
 const toDef = (l: Lay, seed: number): LevelDef => {
   const grid: string[] = [];
   for (let r = 0; r < l.rows; r++) grid.push(l.g.slice(r * l.cols, (r + 1) * l.cols).join(''));
   return { id: '', rows: l.rows, cols: l.cols, grid, par: 0, seed };
 };
-const MOVABLE_CH = 'opqNSnsKgxyi#';
-const isMag = (c: string): boolean => 'NSKns'.includes(c);
+const MOVABLE_CH = 'pqNSnsg#';
+const isMag = (c: string): boolean => 'NSns'.includes(c);
 
 function initLayout(w: number, rng: () => number): Lay {
   const cf = CONFS[w]!;
@@ -86,40 +82,19 @@ function initLayout(w: number, rng: () => number): Lay {
     g[c] = ch;
     return c;
   };
-  const pole = (): 'N' | 'S' => (cf.poles && rng() < 0.5 ? 'S' : 'N');
+  const pole = (): 'N' | 'S' => (rng() < 0.5 ? 'S' : 'N');
   for (let k = 0, m = ri(...cf.walls); k < m; k++) putRandom('#');
-  for (let k = 0, m = ri(...cf.ice); k < m; k++) putRandom('i');
   for (let k = 0, m = ri(...cf.mags); k < m; k++) putRandom(pole());
-  for (let k = 0, m = ri(...cf.strong); k < m; k++) putRandom('K');
   for (let k = 0, m = ri(...cf.mov); k < m; k++) putRandom(pole() === 'N' ? 'n' : 's');
-  const nBalls = ri(...cf.balls);
-  const ballPoles: number[] = [];
-  for (let k = 0; k < nBalls; k++) {
-    const r = rng();
-    ballPoles.push(!cf.poles ? 0 : r < 0.34 ? 1 : r < 0.68 ? 2 : 0);
-  }
-  // おさら（鉄ぜんぶを受けとれるように）
-  const need = new Set(ballPoles);
-  const nBowls = ri(...cf.bowls);
-  const bowls: string[] = [];
-  if (!cf.colored) for (let k = 0; k < nBowls; k++) bowls.push('g');
-  else {
-    if (need.has(0)) bowls.push('g');
-    if (need.has(1)) bowls.push(rng() < 0.7 ? 'x' : 'g');
-    if (need.has(2)) bowls.push(rng() < 0.7 ? 'y' : 'g');
-    while (bowls.length < nBowls) bowls.push(rng() < 0.45 ? 'g' : rng() < 0.5 ? 'x' : 'y');
-    if (!bowls.some((b) => b !== 'g')) bowls[0] = need.has(2) && !need.has(1) ? 'y' : 'x';
-    if (need.has(0) && !bowls.includes('g')) bowls[bowls.length - 1] = 'g';
-  }
-  for (const b of bowls) putRandom(b);
+  for (let k = 0, m = ri(...cf.bowls); k < m; k++) putRandom('g');
   // 鉄は 磁石と同じ行・列に置く（そうしないと 磁石が何もしない面ばかりになる）
-  for (const p of ballPoles) {
-    const ch = p === 0 ? 'o' : p === 1 ? 'p' : 'q';
+  for (let k = 0, m = ri(...cf.balls); k < m; k++) {
+    const ch = rng() < 0.5 ? 'p' : 'q';
     const lines = lineCells(g, rows, cols, -1, rng);
     if (lines.length && rng() < 0.85) g[lines[Math.floor(rng() * lines.length)]!] = ch;
     else putRandom(ch);
   }
-  return { rows, cols, g, poles: cf.poles };
+  return { rows, cols, g };
 }
 
 /** 磁石から見える 空のマス（おさらの上は 見とおせる）。which = -1 ですべての磁石 */
@@ -135,7 +110,7 @@ function lineCells(g: string[], rows: number, cols: number, which: number, rng: 
       while (r >= 0 && r < rows && c >= 0 && c < cols) {
         const i = r * cols + c;
         if (g[i] === '.') out.push(i);
-        else if (!'gxy'.includes(g[i]!)) break;
+        else if (g[i] !== 'g' && !'pqns'.includes(g[i]!)) break;
         r += DR[d]!;
         c += DC[d]!;
       }
@@ -151,14 +126,12 @@ function mutate(l: Lay, rng: () => number): Lay {
   const i = idx[Math.floor(rng() * idx.length)]!;
   const empty = g.map((c, k) => (c === '.' ? k : -1)).filter((k) => k >= 0);
   const r = rng();
-  if (r < 0.12 && l.poles && 'pqNSns'.includes(g[i]!)) {
+  if (r < 0.15 && 'pqNSns'.includes(g[i]!)) {
     g[i] = ({ p: 'q', q: 'p', N: 'S', S: 'N', n: 's', s: 'n' } as Record<string, string>)[g[i]!]!;
-  } else if (r < 0.18 && l.poles && 'pq'.includes(g[i]!)) {
-    g[i] = 'o';
   } else if (empty.length) {
     const ch = g[i]!;
     let to = empty[Math.floor(rng() * empty.length)]!;
-    if ('opq'.includes(ch) && rng() < 0.6) {
+    if ('pq'.includes(ch) && rng() < 0.6) {
       const free = lineCells(g, l.rows, l.cols, Math.floor(rng() * 8), rng);
       if (free.length) to = free[Math.floor(rng() * free.length)]!;
     }
@@ -202,7 +175,7 @@ export function climb(w: number, seed: number, steps: number, onAccept?: (def: L
   const rng = mulberry32(hash2(w + 1, seed));
   let cur = initLayout(w, rng);
   const parGoal = PAR_T[w]![4]! + 2;
-  const nb = (l: Lay): number => l.g.filter((c) => 'opq'.includes(c)).length;
+  const nb = (l: Lay): number => l.g.filter((c) => 'pq'.includes(c)).length;
   const q0 = quick(toDef(cur, 0), CLIMB_CAP);
   let sc = q0 ? score(q0, parGoal, nb(cur)) : -1e9;
   for (let step = 1; step <= steps; step++) {
@@ -290,22 +263,17 @@ const area = (c: Cand): number => c.def.rows * c.def.cols;
 
 function newElementUsed(w: number, c: Cand): boolean {
   const u = c.info.used;
-  const d = c.def.grid.join('');
   switch (w) {
     case 0:
       return true;
     case 1:
       return u.push;
     case 2:
-      return u.ice && d.includes('i');
-    case 3:
-      return u.color;
-    case 4:
-      return u.mov;
-    case 5:
       return u.strong;
+    case 3:
+      return u.mov;
     default:
-      return Object.values(u).filter(Boolean).length >= 3;
+      return [u.push, u.strong, u.mov].filter(Boolean).length >= 2;
   }
 }
 

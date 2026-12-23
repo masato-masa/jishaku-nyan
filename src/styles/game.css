@@ -134,15 +134,43 @@
 .piece .pi {
   filter: drop-shadow(0 2px 2px rgb(60 40 20 / 0.35));
 }
-.piece.dropped .pi {
-  transform: scale(0.15);
-  opacity: 0;
+.piece .pi {
+  transition: transform 0.42s cubic-bezier(0.55, 0, 0.8, 0.2), opacity 0.42s ease-in, filter 0.42s;
 }
-.obj.bowl .pi {
-  inset: 2%;
+/* あなに 吸いこまれる: くるっと回りながら 小さく 暗くなる */
+.piece.dropped .pi {
+  transform: translateY(4%) scale(0.08) rotate(260deg);
+  opacity: 0;
+  filter: brightness(0.35) drop-shadow(0 0 0 transparent);
+}
+.obj.hole .pi {
+  inset: 4%;
+}
+/* 鉄が 落ちた あな: ふちが ぷるっと ゆれて、うずの 輪が ひろがる */
+.obj.hole.gulp .pi {
+  animation: gulp 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.obj.hole.gulp::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: calc(var(--t, 60px) * 0.05) solid rgb(255 236 190 / 0.9);
+  animation: gulp-ring 0.55s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes gulp {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.9, 0.86); }
+  70% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+@keyframes gulp-ring {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 .obj.wall .pi {
-  inset: 0;
+  inset: 5%;
 }
 .obj.ice {
   z-index: 3;

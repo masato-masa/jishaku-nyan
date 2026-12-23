@@ -4,10 +4,11 @@ import { starsOf } from '../logic.ts';
 // 他のゲームと被らない接頭辞（jishaku:）。クリア・★は面の番号（1-1〜8-5）に付く。
 // 途中のようす（KEY_SAVE）は「押した磁石の番号の列」。面を作り直したら v を上げて捨てる（★の記録は面番号に付くので残す）。
 const KEY = 'jishaku:v1';
-const KEY_SAVE = 'jishaku:save:v2';
-// 2026-11-29 面を作り直した（JN-3）ので v1 の途中保存は捨てる。
+const KEY_SAVE = 'jishaku:save:v3';
+// 2026-11-29（JN-3）と 2026-12-23（規則の変更）で 面を作り直したので、古い途中保存は捨てる。
 try {
   window.localStorage.removeItem('jishaku:save:v1');
+  window.localStorage.removeItem('jishaku:save:v2');
 } catch {
   /* 保存できない環境 */
 }

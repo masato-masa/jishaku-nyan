@@ -1,7 +1,7 @@
 import { getLevel, nextLevelId, ALL_LEVELS } from '../../levels.ts';
 import { GONE, compile, isSolved, press, ballsLeft, type Trace } from '../../logic.ts';
 import { Table } from '../../table.ts';
-import { artUrl, ballSvg, bowlSvg, iceSvg, magnetSvg, wallSvg } from '../art.ts';
+import { artUrl, ballSvg, holeSvg, magnetSvg, wallSvg } from '../art.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconPaw, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
@@ -106,7 +106,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const undoBtn = q<HTMLButtonElement>('.undo-btn');
   if (!next) q('.next-btn').setAttribute('hidden', '');
 
-  // ゆか・かべ・おさら・かためた磁石（動かない）
+  // ゆか・いわ・あな・かためた磁石（動かない）
   const statics: { el: HTMLElement; cell: number }[] = [];
   const addStatic = (cell: number, cls: string, html: string, tag = 'div'): HTMLElement => {
     const el = document.createElement(tag);
@@ -117,25 +117,20 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     return el;
   };
   const poleName = (p: number): string => (p === 1 ? 'N 極' : 'S 極');
+  const holeEls = new Map<number, HTMLElement>();
   for (let i = 0; i < n; i++) {
     if (C.wall[i]) addStatic(i, 'obj wall', wallSvg());
-    else if (C.bowl[i]) addStatic(i, `obj bowl k${C.bowl[i]}`, bowlSvg(C.bowl[i] as 1 | 2 | 3));
+    else if (C.bowl[i]) holeEls.set(i, addStatic(i, 'obj hole', holeSvg()));
   }
-  // こおり
-  const iceEls: HTMLElement[] = [];
-  C.iceCell.forEach((cell) => {
-    const el = addStatic(cell, 'obj ice', iceSvg());
-    iceEls.push(el);
-  });
   // 磁石のボタン
   const magEls: HTMLElement[] = new Array(C.magnets.length);
   C.magnets.forEach((m, mi) => {
     if (m.piece >= 0) return; // うごく磁石は 駒として作る
-    const el = addStatic(m.cell, `obj mag${m.strong ? ' strong' : ''}`, magnetSvg(m.pole, m.strong), 'button');
+    const el = addStatic(m.cell, 'obj mag', magnetSvg(m.pole), 'button');
     el.dataset.mi = String(mi);
     const r = Math.floor(m.cell / cols) + 1;
     const c = (m.cell % cols) + 1;
-    el.setAttribute('aria-label', `${r} 行 ${c} 列の ${m.strong ? '強い' : poleName(m.pole)}磁石`);
+    el.setAttribute('aria-label', `${r} 行 ${c} 列の ${poleName(m.pole)}磁石`);
     (el as HTMLButtonElement).type = 'button';
     magEls[mi] = el;
   });
@@ -151,7 +146,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const mi = magOfPiece.get(k);
     const el = document.createElement(pc.ball ? 'div' : 'button');
     el.className = `piece ${pc.ball ? 'ball p' + pc.pole : 'mag movable'}`;
-    el.innerHTML = `<span class="pi">${pc.ball ? ballSvg(pc.pole) : magnetSvg(pc.pole as 1 | 2, false, true)}</span>`;
+    el.innerHTML = `<span class="pi">${pc.ball ? ballSvg(pc.pole) : magnetSvg(pc.pole as 1 | 2, true)}</span>`;
     if (!pc.ball) {
       (el as HTMLButtonElement).type = 'button';
       el.dataset.mi = String(mi);
@@ -196,7 +191,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const tx = new Float64Array(P);
   const ty = new Float64Array(P);
   const gone: boolean[] = new Array(P).fill(false);
-  const shown: boolean[] = new Array(P).fill(false); // おさらに入って 消えた状態を 見せているか
+  const shown: boolean[] = new Array(P).fill(false); // あなに入って 消えた状態を 見せているか
   const dropCell = new Int32Array(P).fill(-1);
   const moving = (k: number): boolean => Math.abs(px[k]! - tx[k]!) > 0.002 || Math.abs(py[k]! - ty[k]!) > 0.002 || Math.abs(vx[k]!) > 0.01 || Math.abs(vy[k]!) > 0.01;
   const renderPiece = (k: number): void => {
@@ -216,7 +211,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     for (let k = 0; k < P; k++) {
       const cell = cellOf(k, s);
       if (cell < 0) {
-        // おさらに入った場所が分からない（読みこみ直し）: 盤の外へ隠す
+        // あなに入った場所が分からない（読みこみ直し）: 盤の外へ隠す
         gone[k] = true;
         setShown(k, true);
         continue;
@@ -233,7 +228,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         renderPiece(k);
       }
     }
-    for (let i = 0; i < C.nIce; i++) iceEls[i]!.classList.toggle('broken', s[P + i] === 0);
     if (!snap && !noMotion) kick();
   };
   const frame = (now: number): void => {
@@ -322,21 +316,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         e.textContent = '✓';
       }
     }
-    for (const ii of tr.iceBroken) {
-      const [x, y] = centre(C.iceCell[ii]!);
-      mk('rect', { x: String(x - t * 0.46), y: String(y - t * 0.46), width: String(t * 0.92), height: String(t * 0.92), rx: '10', fill: 'none', stroke: '#e07a1f', 'stroke-width': '3', 'stroke-dasharray': '5 4' });
-      const e = mk('text', { x: String(x), y: String(y + t * 0.14), 'text-anchor': 'middle', 'font-size': String(t * 0.4), 'font-weight': '800', fill: '#e07a1f' });
-      e.textContent = '✕';
-    }
   };
-  const preview = (mi: number): { pulls: number; pushes: number; drops: number; ice: number } | null => {
+  const preview = (mi: number): { pulls: number; pushes: number; drops: number } | null => {
     const ns = press(C, cur(), mi, tr);
     if (!ns) return null;
     return {
       pulls: tr.moved.filter((m) => m.attract).length,
       pushes: tr.moved.filter((m) => !m.attract).length,
       drops: tr.moved.filter((m) => m.dropped).length,
-      ice: tr.iceBroken.length,
     };
   };
 
@@ -346,7 +333,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     q('.left').textContent = String(ballsLeft(C, cur()));
     undoBtn.disabled = (moves.length === 0 && !stash) || cleared;
   };
-  // 盤の下には、操作に応じた知らせ（選んだ磁石の予告・詰み）だけを出す。面の説明・手筋の一言は出さない（2026-12-08 ユーザー指定）
+  // 盤の下には、操作に応じた知らせ（選んだ磁石の予告）だけを出す。詰みの知らせは出さない（2026-12-23 ユーザー指定）。面の説明・手筋の一言は出さない（2026-12-08 ユーザー指定）
   const baseMsg = (): string => '';
   const setMsg = (text: string, note = false, ms = 0): void => {
     window.clearTimeout(noteTimer);
@@ -361,8 +348,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const parts: string[] = [];
     if (p.pulls) parts.push(`引き寄せる ${p.pulls}こ`);
     if (p.pushes) parts.push(`弾く ${p.pushes}こ`);
-    if (p.ice) parts.push('氷がわれる');
-    if (p.drops) parts.push(`おさらへ ${p.drops}こ`);
+    if (p.drops) parts.push(`あなへ ${p.drops}こ`);
     return `${parts.join('・')} ― もう一度タップできめる`;
   };
   const select = (mi: number): void => {
@@ -383,27 +369,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (hintMove >= 0) magEls[hintMove]?.classList.remove('hint');
     hintMove = -1;
   };
-  let stuckShown = false;
-  const checkDead = (announce: boolean): void => {
-    if (cleared || !table.ready) return;
-    const d = table.distOf(cur());
-    const dead = d === -1;
-    undoBtn.classList.toggle('hint', dead);
-    if (dead) {
-      if (!stuckShown || announce) {
-        sfx.stuck();
-        setMsg('もう全部は揃えられないよ。「一つ戻す」か「やり直し」をおそう', true);
-      }
-      stuckShown = true;
-    } else {
-      if (stuckShown) setMsg(selMsg() || baseMsg());
-      stuckShown = false;
-    }
-  };
-  void table.done.then(() => {
-    if (!disposed) checkDead(false);
-  });
-
   // ---- 手を打つ ----
   const win = (): void => {
     cleared = true;
@@ -441,7 +406,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const ns = press(C, before, mi, tr);
     if (!ns) return false;
     clearHint();
-    // おさらに入った駒の行き先（見た目用）・音
+    // あなに入った駒の行き先（見た目用）・音
     const dropsAt: number[] = [];
     let pulled = false;
     let pushed = false;
@@ -453,7 +418,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         dropsAt.push(Math.hypot(((m.to % cols) - (m.from % cols)), Math.floor(m.to / cols) - Math.floor(m.from / cols)));
       }
     }
-    const hadIce = tr.iceBroken.length;
     snaps.push({ state: ns });
     moves.push(mi);
     stash = null;
@@ -468,13 +432,23 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (pulled) sfx.pull();
     if (pushed) sfx.push();
     dropsAt.forEach((d, i) => later(() => sfx.drop(i + 1), noMotion ? 0 : 140 + d * 70));
-    if (hadIce) later(() => sfx.ice(), noMotion ? 0 : 160);
+    // 鉄が 入った あなを ぷるっと ゆらす（入る しゅんかんに 合わせる）
+    for (const m of tr.moved) {
+      if (!m.dropped || noMotion) continue;
+      const hel = holeEls.get(m.to);
+      if (!hel) continue;
+      const d = Math.hypot((m.to % cols) - (m.from % cols), Math.floor(m.to / cols) - Math.floor(m.from / cols));
+      later(() => {
+        hel.classList.remove('gulp');
+        void hel.offsetWidth;
+        hel.classList.add('gulp');
+      }, 120 + d * 70);
+    }
     select(-1);
     refresh();
     persist();
     setMsg(baseMsg());
     if (isSolved(C, ns)) win();
-    else checkDead(true);
     return true;
   };
 
@@ -495,9 +469,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     retarget(cur());
     refresh();
     persist();
-    stuckShown = false;
     setMsg(baseMsg());
-    checkDead(false);
   };
   const retry = (): void => {
     if (cleared) return;
@@ -511,9 +483,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     retarget(cur());
     refresh();
     persist();
-    stuckShown = false;
     setMsg(baseMsg());
-    checkDead(false);
   };
 
   const hint = async (): Promise<void> => {
@@ -527,7 +497,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (disposed || cleared) return;
     const d = table.distOf(cur());
     if (d === -1) {
-      setMsg('もう揃えられないよ。「一つ戻す」か「やり直し」をおそう', true, 4200);
+      setMsg('一つ戻して、ちがう順番をためしてみよう', true, 4200);
       undoBtn.classList.add('hint');
       return;
     }

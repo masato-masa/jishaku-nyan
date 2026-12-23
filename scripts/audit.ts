@@ -1,6 +1,6 @@
 // 全面の監査。  npm test   （--quick で でたらめ試行・再現の面数を減らす）
 //
-//  A 構造      40 面（8 ワールド × 5）・盤 4×4〜7×7・使える文字だけ・鉄と磁石がある・どの鉄にも受けとれるおさらがある
+//  A 構造      40 面（8 ワールド × 5）・盤 4×4〜7×7・使える文字だけ・鉄と磁石とあながある
 //  B 解の存在  記録した par ぴったりの手順で そろう（実装 1 の最短手順をなぞる）
 //  C par       実装 1（src/logic.ts + src/solver.ts の逆向き幅優先）と、実装 2（この中の ref。盤を文字の 2 次元配列で持ち、
 //              磁石を座標で押す別の書き方 + 別の幅優先）が、記録した par と一致する
@@ -37,51 +37,44 @@ check(levels.length === 40, '全 40 面');
 
 // ---------------------------------------------------------------- 実装 2: 盤を文字の 2 次元配列で持つ
 type Board = string[][];
-const refAccepts = (bowl: string, ball: string): boolean => bowl === 'g' || (bowl === 'x' && ball === 'p') || (bowl === 'y' && ball === 'q');
 const refPoleOf = (ch: string): string => ('pn'.includes(ch) ? 'N' : 'qs'.includes(ch) ? 'S' : '-');
 
-/** 盤 b の (r0, c0) にある磁石を おす。変化がなければ null。bowl は ゆかの おさらの地図（'.' 'g' 'x' 'y'） */
+/** 盤 b の (r0, c0) にある磁石を おす。変化がなければ null。bowl は ゆかの あなの地図（'.' 'g'） */
 function refPress(b: Board, bowl: Board, r0: number, c0: number): Board | null {
   const R = b.length;
   const W = b[0]!.length;
   const m = b[r0]![c0]!;
-  const strong = m === 'K';
-  const mpole = m === 'N' || m === 'n' ? 'N' : m === 'S' || m === 's' ? 'S' : '-';
+  const mpole = m === 'N' || m === 'n' ? 'N' : 'S';
   const nb = b.map((row) => row.slice());
   for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-    const hits: [number, number][] = [];
+    // 見える駒を ぜんぶ（いわ・かためた磁石で 止まる）
+    const hits: { r: number; c: number; attract: boolean }[] = [];
     for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < R && c >= 0 && c < W; r += dr, c += dc) {
       const ch = b[r]![c]!;
       if (ch === '.') continue;
-      if ('opqns'.includes(ch)) {
-        hits.push([r, c]);
-        if (!strong) break;
+      if ('pqns'.includes(ch)) {
+        hits.push({ r, c, attract: refPoleOf(ch) !== mpole });
         continue;
       }
-      break; // かべ・氷・かためた磁石
+      break;
     }
-    for (const [hr, hc] of hits) {
-      let r = hr;
-      let c = hc;
+    const order = [...hits.filter((h) => !h.attract).reverse(), ...hits.filter((h) => h.attract)];
+    for (const h of order) {
+      let r = h.r;
+      let c = h.c;
       const ch = nb[r]![c]!;
-      const attract = strong || ch === 'o' || refPoleOf(ch) !== mpole;
       for (;;) {
-        const nr = attract ? r - dr : r + dr;
-        const nc = attract ? c - dc : c + dc;
+        const nr = h.attract ? r - dr : r + dr;
+        const nc = h.attract ? c - dc : c + dc;
         if (nr < 0 || nr >= R || nc < 0 || nc >= W) break;
-        if (attract && nr === r0 && nc === c0) break;
-        const t = nb[nr]![nc]!;
-        if (t === '.') {
+        if (h.attract && nr === r0 && nc === c0) break;
+        if (nb[nr]![nc] !== '.') break;
+        nb[r]![c] = '.';
+        nb[nr]![nc] = ch;
+        r = nr;
+        c = nc;
+        if ('pq'.includes(ch) && bowl[r]![c] === 'g') {
           nb[r]![c] = '.';
-          nb[nr]![nc] = ch;
-          r = nr;
-          c = nc;
-          if ('opq'.includes(ch) && refAccepts(bowl[r]![c]!, ch)) {
-            nb[r]![c] = '.';
-            break;
-          }
-        } else {
-          if (t === 'i' && !attract) nb[nr]![nc] = '.';
           break;
         }
       }
@@ -146,14 +139,10 @@ console.log('A 構造');
 for (const l of levels) {
   check(l.grid.length === l.rows && l.grid.every((r) => r.length === l.cols), `${l.id}: 盤の形`);
   check(l.rows >= 4 && l.rows <= 7 && l.cols >= 4 && l.cols <= 7, `${l.id}: 盤は 4〜7`);
-  check(l.grid.every((r) => /^[.#iNSKnsopqgxy]+$/.test(r)), `${l.id}: 使える文字`);
+  check(l.grid.every((r) => /^[.#NSnspqg]+$/.test(r)), `${l.id}: 使える文字`);
   const C = compile(l);
   check(C.nBalls >= 1 && C.magnets.length >= 1, `${l.id}: 鉄と磁石がある`);
-  const bowls = new Set(l.grid.join('').split('').filter((c) => 'gxy'.includes(c)));
-  for (const p of C.pieces.filter((x) => x.ball)) {
-    const ok = bowls.has('g') || (p.pole === 1 && bowls.has('x')) || (p.pole === 2 && bowls.has('y'));
-    check(ok, `${l.id}: 受けとれるおさらがある`);
-  }
+  check(l.grid.join('').includes('g'), `${l.id}: あながある`);
   check(l.id === `${data.findIndex((w) => w.levels.includes(l)) + 1}-${data[data.findIndex((w) => w.levels.includes(l))]!.levels.indexOf(l) + 1}`, `${l.id}: 番号`);
 }
 
@@ -269,9 +258,9 @@ data.forEach((w, wi) => {
   for (const l of w.levels) {
     const u = infos.get(l.id)!.used;
     const d = l.grid.join('');
-    const used = [!!d, u.push, u.ice && d.includes('i'), u.color && /[xy]/.test(d), u.mov && /[ns]/.test(d), u.strong && d.includes('K')];
-    if (wi >= 1 && wi <= 5) check(!!used[wi], `${l.id}: ワールドの しかけが 最短手順で はたらく`);
-    if (wi >= 6) check(Object.values(u).filter(Boolean).length >= 3, `${l.id}: 3 種類以上の しかけを使う`);
+    const used = [!!d, u.push, u.strong, u.mov && /[ns]/.test(d)];
+    if (wi >= 1 && wi <= 3) check(!!used[wi], `${l.id}: ワールドの しかけが 最短手順で はたらく`);
+    if (wi >= 4) check([u.push, u.strong, u.mov].filter(Boolean).length >= 2, `${l.id}: 2 種類以上の しかけを使う`);
   }
   for (let i = 1; i < 5; i++) {
     const l = w.levels[i]!;
